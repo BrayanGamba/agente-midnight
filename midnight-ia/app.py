@@ -1,0 +1,412 @@
+import streamlit as st
+import gspread
+from google.oauth2.service_account import Credentials
+import google.generativeai as genai
+import pandas as pd
+import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
+from dotenv import load_dotenv
+import os
+
+# ── Configuración inicial ─────────────────────────────────────────────────────
+load_dotenv()
+api_key = os.getenv("GEMINI_API_KEY") or "AQ.Ab8RN6J8x4YNn1OgO5_Lk52dyjm8CT09ixxRZVsnzinOrKTrpQ"
+genai.configure(api_key=api_key)
+
+SCOPES = [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/drive",
+]
+
+# Distribución empírica de Multicraft calibrada con 900 lotes reales
+MULTICRAFT_DIST = {
+    2: 0.66,
+    3: 0.08,
+    4: 0.06,
+    5: 0.05,
+    6: 0.05,
+    7: 0.06,
+    8: 0.04,
+}
+RESOURCEFULNESS_PROB = 0.0504   # Probabilidad real por componente (5.04%)
+NUM_MATERIALES       = 5        # Vial, loto, esencia, planta1, planta2
+N_SIMULACIONES       = 1000     # Iteraciones Monte Carlo
+
+FLASK_TIPOS = [
+    "thalassian resistance",
+    "blood knights",
+    "magisters",
+    "shattered sun",
+]
+
+# ── Conexión a Google Sheets ──────────────────────────────────────────────────
+@st.cache_resource
+def conectar_sheets():
+    creds = Credentials.from_service_account_file("credentials.json", scopes=SCOPES)
+    return gspread.authorize(creds)
+
+def leer_hoja(client, sheet_id: str, nombre: str) -> pd.DataFrame:
+    sh   = client.open_by_key(sheet_id)
+    ws   = sh.worksheet(nombre)
+    data = ws.get_all_values()
+    if not data:
+        return pd.DataFrame()
+    return pd.DataFrame(data[1:], columns=data[0])
+
+# ── Lectura y parseo de datos reales ─────────────────────────────────────────
+def parsear_data(df: pd.DataFrame) -> pd.DataFrame:
+    """Extrae columnas BATCH / OUT / % de la hoja DATA."""
+    cols = df.iloc[:, :3].copy()
+    cols.columns = ["BATCH", "OUT", "RATIO"]
+    cols = cols[cols["BATCH"].str.strip() != ""]
+    cols = cols[pd.to_numeric(cols["BATCH"], errors="coerce").notna()]
+    cols["BATCH"] = pd.to_numeric(cols["BATCH"])
+    cols["OUT"]   = pd.to_numeric(cols["OUT"])
+    cols["RATIO"] = pd.to_numeric(cols["RATIO"].str.replace(",", "."), errors="coerce")
+    return cols.dropna()
+
+def parsear_precios(df: pd.DataFrame) -> dict:
+    """Extrae precio Q1 de cada materia prima de la hoja PRICES."""
+    materiales = [
+        "Nocturnal Lotus",
+        "Mote of Wild Magic",
+        "Sunglass Vial",
+        "Sanguithorn",
+        "Argentleaf",
+    ]
+    precios = {}
+    for _, row in df.iterrows():
+        nombre = str(row.iloc[0]).strip()
+        for mat in materiales:
+            if mat.lower() in nombre.lower():
+                try:
+                    precios[mat] = float(str(row.iloc[1]).replace(",", ""))
+                except Exception:
+                    precios[mat] = 0.0
+    return precios
+
+def parsear_time(df: pd.DataFrame) -> pd.DataFrame:
+    """Extrae datos de ventas por hora/día de la hoja TIME."""
+    dias   = ["Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"]
+    horas  = list(range(1, 13))
+    result = []
+    for _, row in df.iterrows():
+        vals = row.values.tolist()
+        if len(vals) > 4 and str(vals[4]).strip() in dias:
+            dia = str(vals[4]).strip()
+            for i, hora in enumerate(horas):
+                idx = 6 + i
+                if idx < len(vals):
+                    try:
+                        v = float(str(vals[idx]).replace(",", "").strip())
+                        result.append({"dia": dia, "hora": hora, "ventas": v})
+                    except Exception:
+                        pass
+    return pd.DataFrame(result)
+
+# ── Simulación Monte Carlo ────────────────────────────────────────────────────
+def simular_monte_carlo(
+    batch_size: int,
+    precio_venta: float,
+    costo_mat: float,
+    n: int = N_SIMULACIONES,
+) -> dict:
+    """
+    Simula n lotes de producción usando las distribuciones calibradas
+    de Multicraft (empírica) y Resourcefulness (Bernoulli 5.04%).
+    Devuelve estadísticas clave y la serie de utilidades.
+    """
+    valores_mc  = list(MULTICRAFT_DIST.keys())
+    probs_mc    = list(MULTICRAFT_DIST.values())
+    utilidades  = []
+    outputs     = []
+
+    for _ in range(n):
+        # Multicraft: cantidad producida por lote
+        mc_factor = np.random.choice(valores_mc, p=probs_mc)
+        total_out = batch_size * mc_factor
+
+        # Resourcefulness: materiales recuperados (Bernoulli por componente)
+        recuperados = sum(
+            np.random.binomial(1, RESOURCEFULNESS_PROB)
+            for _ in range(NUM_MATERIALES)
+        )
+        ahorro_mat = recuperados * (costo_mat / NUM_MATERIALES)
+
+        ingreso  = total_out * precio_venta
+        costo    = batch_size * costo_mat - ahorro_mat
+        utilidad = ingreso - costo
+
+        utilidades.append(utilidad)
+        outputs.append(total_out)
+
+    arr = np.array(utilidades)
+    return {
+        "media_utilidad":   float(np.mean(arr)),
+        "std_utilidad":     float(np.std(arr)),
+        "p5":               float(np.percentile(arr, 5)),
+        "p95":              float(np.percentile(arr, 95)),
+        "media_output":     float(np.mean(outputs)),
+        "utilidad_por_hora":float(np.mean(arr) / max(batch_size / 30, 1)),
+        "serie":            arr.tolist(),
+    }
+
+# ── Análisis con Gemini ───────────────────────────────────────────────────────
+SYSTEM_PROMPT = """
+Eres un validador experto del modelo de simulación "Midnight", un sistema de 
+producción de flasks en World of Warcraft: Legion modelado con Monte Carlo y 
+Cadenas de Markov.
+
+Conoces en detalle:
+- La matriz de transición de 5 estados (E0=Inventario → E1=Crafting → 
+  E2=Resourcefulness → E3=Multicraft → E4=Flask terminado)
+- Distribución empírica de Multicraft: media 2.93, con moda en 2 (66% de casos)
+- Resourcefulness empírico: 5.04% por componente (no el 15% nominal del juego)
+- La función objetivo: maximizar utilidad neta por hora invertida
+- Restricción de tiempo: horas disponibles de Santiago tras compromisos académicos
+
+Cuando recibas resultados de simulación:
+1. Valida si son estadísticamente consistentes con las distribuciones calibradas
+2. Detecta sesgos o anomalías en los parámetros
+3. Recomienda el mejor momento para comprar y vender según los datos de TIME
+4. Sugiere mejoras concretas al modelo o a la estrategia de producción
+5. Responde siempre en español con lenguaje técnico pero claro y conciso
+"""
+
+def analizar_con_gemini(resultados_mc: dict, precios: dict, resumen_time: str) -> str:
+    modelo = genai.GenerativeModel(
+        model_name="gemini-2.5-flash",
+        system_instruction=SYSTEM_PROMPT,
+    )
+    prompt = f"""
+Acabo de correr una simulación Monte Carlo con {N_SIMULACIONES} iteraciones.
+Estos son los resultados:
+
+RESULTADOS MONTE CARLO:
+- Media de utilidad por lote: {resultados_mc['media_utilidad']:,.1f} oro
+- Desviación estándar: {resultados_mc['std_utilidad']:,.1f} oro
+- Percentil 5%: {resultados_mc['p5']:,.1f} oro
+- Percentil 95%: {resultados_mc['p95']:,.1f} oro
+- Output promedio por lote: {resultados_mc['media_output']:,.1f} unidades
+- Utilidad estimada por hora: {resultados_mc['utilidad_por_hora']:,.1f} oro/hora
+
+PRECIOS ACTUALES (leídos del Google Sheets en tiempo real):
+{precios}
+
+RESUMEN MAPA DE CALOR TIME:
+{resumen_time}
+
+Por favor:
+1. Valida si la media de output es consistente con Multicraft media=2.93
+2. Evalúa si la utilidad es razonable dado el nivel de precios actual
+3. Recomienda los mejores horarios/días para vender basándote en TIME
+4. Da 2-3 recomendaciones concretas para mejorar la rentabilidad
+"""
+    respuesta = modelo.generate_content(prompt)
+    return respuesta.text
+
+# ── Interfaz Streamlit ────────────────────────────────────────────────────────
+def main():
+    st.set_page_config(
+        page_title="Midnight IA Dashboard",
+        page_icon="⚗️",
+        layout="wide",
+    )
+
+    st.title("⚗️ Midnight — Dashboard de Simulación con IA")
+    st.caption("Modelos y Simulación · Universidad Nacional de Colombia")
+
+    # ── Sidebar: configuración ────────────────────────────────────────────────
+    with st.sidebar:
+        st.header("⚙️ Configuración")
+        sheet_id = st.text_input(
+            "ID del Google Sheets",
+            placeholder="Pega aquí el ID de tu Sheets",
+            help="Es la parte de la URL entre /d/ y /edit",
+        )
+        st.divider()
+        st.subheader("Parámetros de simulación")
+        batch_size   = st.number_input("Tamaño del lote", min_value=100, max_value=10000, value=1000, step=100)
+        precio_venta = st.number_input("Precio de venta por flask (oro)", min_value=1.0, value=800.0, step=10.0)
+        costo_mat    = st.number_input("Costo de materiales por lote (oro)", min_value=1.0, value=700.0, step=10.0)
+        flask_tipo   = st.selectbox("Tipo de flask", FLASK_TIPOS)
+        n_sims       = st.slider("Iteraciones Monte Carlo", 500, 5000, N_SIMULACIONES, step=500)
+        correr       = st.button("▶ Correr simulación", use_container_width=True, type="primary")
+
+    if not sheet_id:
+        st.info("👈 Ingresa el ID de tu Google Sheets en el panel izquierdo para comenzar.")
+        st.markdown("""
+        **¿Cómo obtengo el ID?**  
+        Abre tu Sheets y copia la parte de la URL que está entre `/d/` y `/edit`.  
+        Ejemplo: `https://docs.google.com/spreadsheets/d/**1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms**/edit`
+        """)
+        return
+
+    # ── Cargar datos ──────────────────────────────────────────────────────────
+    try:
+        client = conectar_sheets()
+        with st.spinner("Leyendo datos del Google Sheets..."):
+            df_data   = leer_hoja(client, sheet_id, "DATA")
+            df_prices = leer_hoja(client, sheet_id, "PRICES")
+            df_time   = leer_hoja(client, sheet_id, "TIME")
+    except Exception as e:
+        st.error(f"Error al conectar con Google Sheets: {e}")
+        st.info("Verificá que el archivo credentials.json esté en la misma carpeta y que hayas compartido el Sheets con el client_email.")
+        return
+
+    data_parsed   = parsear_data(df_data)
+    precios_dict  = parsear_precios(df_prices)
+    time_df       = parsear_time(df_time)
+
+    # ── Métricas rápidas de datos históricos ─────────────────────────────────
+    st.subheader("📊 Datos históricos — Hoja DATA")
+    col1, col2, col3, col4 = st.columns(4)
+    if not data_parsed.empty:
+        ratio_medio = data_parsed["RATIO"].mean()
+        ratio_std   = data_parsed["RATIO"].std()
+        total_lotes = len(data_parsed)
+        total_out   = data_parsed["OUT"].sum()
+        col1.metric("Lotes registrados", f"{total_lotes}")
+        col2.metric("Ratio medio (OUT/BATCH)", f"{ratio_medio:.3f}")
+        col3.metric("Desv. estándar ratio", f"{ratio_std:.4f}")
+        col4.metric("Total unidades producidas", f"{total_out:,.0f}")
+    else:
+        st.warning("No se pudieron leer datos de la hoja DATA.")
+
+    # ── Gráfica distribución histórica ───────────────────────────────────────
+    if not data_parsed.empty:
+        fig_hist = px.histogram(
+            data_parsed,
+            x="RATIO",
+            nbins=20,
+            title="Distribución del ratio OUT/BATCH (datos reales)",
+            labels={"RATIO": "Ratio OUT/BATCH", "count": "Frecuencia"},
+            color_discrete_sequence=["#4F8EF7"],
+        )
+        fig_hist.add_vline(
+            x=ratio_medio, line_dash="dash", line_color="red",
+            annotation_text=f"Media: {ratio_medio:.3f}",
+        )
+        st.plotly_chart(fig_hist, use_container_width=True)
+
+    st.divider()
+
+    # ── Mapa de calor TIME ────────────────────────────────────────────────────
+    st.subheader("🕐 Mapa de calor de ventas — Hoja TIME")
+    if not time_df.empty:
+        pivot = time_df.pivot_table(index="dia", columns="hora", values="ventas", aggfunc="mean")
+        orden_dias = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        pivot = pivot.reindex([d for d in orden_dias if d in pivot.index])
+
+        fig_heat = px.imshow(
+            pivot,
+            labels={"x": "Hora del día", "y": "Día", "color": "Ventas promedio"},
+            title="Ventas promedio por día y hora (oro transaccionado)",
+            color_continuous_scale="RdYlGn",
+            aspect="auto",
+        )
+        st.plotly_chart(fig_heat, use_container_width=True)
+
+        # Resumen textual para Gemini
+        if not pivot.empty:
+            mejor_dia  = pivot.sum(axis=1).idxmax()
+            mejor_hora = int(pivot.mean(axis=0).idxmax())
+            resumen_time = f"Mejor día: {mejor_dia}. Mejor hora promedio: {mejor_hora}:00. " \
+                           f"El día con mayor volumen acumulado es {mejor_dia}."
+        else:
+            resumen_time = "Datos de TIME no disponibles."
+    else:
+        st.warning("No se pudieron leer datos de la hoja TIME.")
+        resumen_time = "Datos de TIME no disponibles."
+
+    st.divider()
+
+    # ── Simulación Monte Carlo ────────────────────────────────────────────────
+    st.subheader("🎲 Simulación Monte Carlo")
+
+    if correr:
+        with st.spinner(f"Corriendo {n_sims} iteraciones..."):
+            resultados = simular_monte_carlo(batch_size, precio_venta, costo_mat, n_sims)
+
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("Utilidad media por lote", f"{resultados['media_utilidad']:,.1f} oro")
+        col2.metric("Desv. estándar", f"{resultados['std_utilidad']:,.1f} oro")
+        col3.metric("Output medio", f"{resultados['media_output']:,.1f} uds")
+        col4.metric("Utilidad / hora est.", f"{resultados['utilidad_por_hora']:,.1f} oro/h")
+
+        # Convergencia de la media móvil
+        serie    = np.array(resultados["serie"])
+        media_mv = np.cumsum(serie) / np.arange(1, len(serie) + 1)
+        fig_conv = go.Figure()
+        fig_conv.add_trace(go.Scatter(
+            y=serie, mode="lines", name="Utilidad por iteración",
+            line=dict(color="#4F8EF7", width=0.5), opacity=0.4,
+        ))
+        fig_conv.add_trace(go.Scatter(
+            y=media_mv, mode="lines", name="Media móvil (convergencia)",
+            line=dict(color="#E8593C", width=2),
+        ))
+        fig_conv.update_layout(
+            title="Convergencia de la simulación Monte Carlo",
+            xaxis_title="Iteración",
+            yaxis_title="Utilidad (oro)",
+        )
+        st.plotly_chart(fig_conv, use_container_width=True)
+
+        # Histograma de utilidades
+        fig_util = px.histogram(
+            x=serie, nbins=50,
+            title="Distribución de utilidades simuladas",
+            labels={"x": "Utilidad por lote (oro)", "count": "Frecuencia"},
+            color_discrete_sequence=["#1D9E75"],
+        )
+        fig_util.add_vline(
+            x=resultados["media_utilidad"], line_dash="dash", line_color="red",
+            annotation_text=f"Media: {resultados['media_utilidad']:,.0f}",
+        )
+        fig_util.add_vline(
+            x=resultados["p5"], line_dash="dot", line_color="orange",
+            annotation_text="P5",
+        )
+        fig_util.add_vline(
+            x=resultados["p95"], line_dash="dot", line_color="orange",
+            annotation_text="P95",
+        )
+        st.plotly_chart(fig_util, use_container_width=True)
+
+        st.divider()
+
+        # ── Análisis con Gemini ───────────────────────────────────────────────
+        st.subheader("🤖 Análisis y recomendaciones — Gemini IA")
+        with st.spinner("Consultando a Gemini..."):
+            try:
+                analisis = analizar_con_gemini(resultados, precios_dict, resumen_time)
+                st.success("✅ Análisis completado")
+                st.markdown(analisis)
+
+                # Guardar para el documento del proyecto
+                with st.expander("📋 Ver texto completo para incluir en el informe"):
+                    st.code(analisis, language=None)
+            except Exception as e:
+                st.error(f"Error al consultar Gemini: {e}")
+                st.info("Verificá que GEMINI_API_KEY esté correctamente en el archivo .env")
+    else:
+        st.info("Ajustá los parámetros en el panel izquierdo y presioná **▶ Correr simulación**.")
+
+    # ── Precios actuales ──────────────────────────────────────────────────────
+    st.divider()
+    st.subheader("💰 Precios actuales — Hoja PRICES")
+    if precios_dict:
+        df_precios_viz = pd.DataFrame(
+            list(precios_dict.items()), columns=["Material", "Precio Q1 (oro)"]
+        )
+        st.dataframe(df_precios_viz, use_container_width=True, hide_index=True)
+    else:
+        st.warning("No se encontraron precios en la hoja PRICES.")
+
+    st.caption("Midnight IA · Modelos y Simulación · UNAL 2026")
+
+
+if __name__ == "__main__":
+    main()
