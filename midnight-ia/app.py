@@ -412,6 +412,10 @@ def main():
         # ── Análisis con Gemini ───────────────────────────────────────────────
         st.subheader("🤖 Análisis y recomendaciones — Gemini IA")
         pdf_bytes = cargar_pdf_local()
+        if pdf_bytes:
+            st.info(f"📄 PDF cargado: {len(pdf_bytes) / 1024:.1f} KB")
+        else:
+            st.warning("⚠️ PDF no encontrado en assets/informe_midnight.pdf")
         with st.spinner("Consultando a Gemini..."):
             try:
                 analisis = analizar_con_gemini(resultados, precios_dict, resumen_time, pdf_bytes=pdf_bytes) 
