@@ -9,8 +9,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from dotenv import load_dotenv
 import os
-st.write(os.getcwd())
-st.write(os.listdir("assets")) 
+
 
 # ── Configuración inicial ─────────────────────────────────────────────────────
 GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
@@ -117,7 +116,7 @@ def parsear_time(df: pd.DataFrame) -> pd.DataFrame:
                         pass
     return pd.DataFrame(result)
 
-def cargar_pdf_local(ruta: str = "assets/MS - TERCERA ENTREGA - GRUPO 9 (1).pdf") -> bytes | None:
+def cargar_pdf_local(ruta: str = "midnight-ia/assets/MS - TERCERA ENTREGA - GRUPO 9 (1).pdf") -> bytes | None:
     if os.path.exists(ruta):
         with open(ruta, "rb") as f:
             return f.read()
