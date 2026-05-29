@@ -1,9 +1,0 @@
-streamlit
-gspread
-google-auth
-google-generativeai
-pandas
-numpy
-plotly
-python-dotenv
-anthropic
