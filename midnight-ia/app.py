@@ -44,11 +44,16 @@ FLASK_TIPOS = [
 @st.cache_resource
 def conectar_sheets():
     try:
-        creds = Credentials.from_service_account_file("credentials.json", scopes=SCOPES)
+        creds = Credentials.from_service_account_file(
+            "credentials.json",
+            scopes=SCOPES
+        )
     except Exception:
-        import json
-        info = json.loads(st.secrets["gcp_service_account"]["json"])
-        creds = Credentials.from_service_account_info(info, scopes=SCOPES)
+        creds = Credentials.from_service_account_info(
+            st.secrets["gcp_service_account"],
+            scopes=SCOPES
+        )
+
     return gspread.authorize(creds)
 
 def leer_hoja(client, sheet_id: str, nombre: str) -> pd.DataFrame:
