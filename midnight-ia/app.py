@@ -11,8 +11,11 @@ import os
 
 # ── Configuración inicial ─────────────────────────────────────────────────────
 load_dotenv()
-api_key = os.getenv("GEMINI_API_KEY") or "AQ.Ab8RN6J8x4YNn1OgO5_Lk52dyjm8CT09ixxRZVsnzinOrKTrpQ"
-genai.configure(api_key=api_key)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", "")
+if not GEMINI_API_KEY:
+    st.error("No se encontró GEMINI_API_KEY. Agrégala en los Secrets de Streamlit Cloud.")
+    st.stop()
+genai.configure(api_key=GEMINI_API_KEY)
 
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -49,10 +52,10 @@ def conectar_sheets():
         scopes=SCOPES
     )
     
-    st.write(st.secrets["gcp_service_account"]["private_key"][:120])
-    st.write(repr(st.secrets["gcp_service_account"]["private_key"][:120]))
-    st.write(st.secrets["gcp_service_account"]["private_key_id"])
-    st.write(st.secrets["gcp_service_account"]["client_email"])
+    #st.write(st.secrets["gcp_service_account"]["private_key"][:120])
+    #st.write(repr(st.secrets["gcp_service_account"]["private_key"][:120]))
+    #st.write(st.secrets["gcp_service_account"]["private_key_id"])
+    #st.write(st.secrets["gcp_service_account"]["client_email"])
     return gspread.authorize(creds)
 
 def leer_hoja(client, sheet_id: str, nombre: str) -> pd.DataFrame:
