@@ -10,11 +10,7 @@ from dotenv import load_dotenv
 import os
 
 # ── Configuración inicial ─────────────────────────────────────────────────────
-load_dotenv()
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", "")
-if not GEMINI_API_KEY:
-    st.error("No se encontró GEMINI_API_KEY. Agrégala en los Secrets de Streamlit Cloud.")
-    st.stop()
+GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
 genai.configure(api_key=GEMINI_API_KEY)
 
 SCOPES = [
