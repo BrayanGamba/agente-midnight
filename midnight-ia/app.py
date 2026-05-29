@@ -411,6 +411,7 @@ def main():
 
         # ── Análisis con Gemini ───────────────────────────────────────────────
         st.subheader("🤖 Análisis y recomendaciones — Gemini IA")
+        pdf_bytes = cargar_pdf_local()
         with st.spinner("Consultando a Gemini..."):
             try:
                 analisis = analizar_con_gemini(resultados, precios_dict, resumen_time, pdf_bytes=pdf_bytes) 
