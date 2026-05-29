@@ -226,15 +226,15 @@ Por favor:
 """
     if pdf_bytes:
         pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
-    contenido = [
-        {"inline_data": {"mime_type": "application/pdf", "data": pdf_b64}},
-        prompt + "\n\nUsa el PDF como marco teórico y valida consistencia con los resultados.",
+        contenido = [
+            {"inline_data": {"mime_type": "application/pdf", "data": pdf_b64}},
+            prompt + "\n\nUsa el PDF como marco teórico y valida consistencia con los resultados.",
         ]
     else:
         contenido = [prompt]
 
-        respuesta = modelo.generate_content(contenido)
-        return respuesta.text
+    respuesta = modelo.generate_content(contenido)
+    return respuesta.text
 
 # ── Interfaz Streamlit ────────────────────────────────────────────────────────
 def main():
