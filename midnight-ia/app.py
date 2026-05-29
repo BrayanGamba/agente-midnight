@@ -1,3 +1,4 @@
+import base64, os
 import streamlit as st
 import gspread
 from google.oauth2.service_account import Credentials
@@ -114,6 +115,12 @@ def parsear_time(df: pd.DataFrame) -> pd.DataFrame:
                         pass
     return pd.DataFrame(result)
 
+def cargar_pdf_local(ruta: str = "assets/informe_midnight.pdf") -> bytes | None:
+    if os.path.exists(ruta):
+        with open(ruta, "rb") as f:
+            return f.read()
+    return None
+
 # ── Simulación Monte Carlo ────────────────────────────────────────────────────
 def simular_monte_carlo(
     batch_size: int,
@@ -183,7 +190,7 @@ Cuando recibas resultados de simulación:
 5. Responde siempre en español con lenguaje técnico pero claro y conciso
 """
 
-def analizar_con_gemini(resultados_mc: dict, precios: dict, resumen_time: str) -> str:
+def analizar_con_gemini(resultados_mc: dict, precios: dict, resumen_time: str, pdf_bytes=None) -> str:
     # 1. Recuperamos la clave directamente de los secrets de Streamlit
     api_key_gemini = st.secrets["GEMINI_API_KEY"]    
     # 2. Forzamos la configuración justo antes de llamar al modelo
@@ -217,7 +224,16 @@ Por favor:
 3. Recomienda los mejores horarios/días para vender basándote en TIME
 4. Da 2-3 recomendaciones concretas para mejorar la rentabilidad
 """
-    respuesta = modelo.generate_content(prompt)
+    respuesta = if pdf_bytes:
+    pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
+    contenido = [
+        {"inline_data": {"mime_type": "application/pdf", "data": pdf_b64}},
+        prompt + "\n\nUsa el PDF como marco teórico y valida consistencia con los resultados.",
+    ]
+else:
+    contenido = [prompt]
+
+respuesta = modelo.generate_content(contenido)
     return respuesta.text
 
 # ── Interfaz Streamlit ────────────────────────────────────────────────────────
@@ -397,7 +413,8 @@ def main():
         st.subheader("🤖 Análisis y recomendaciones — Gemini IA")
         with st.spinner("Consultando a Gemini..."):
             try:
-                analisis = analizar_con_gemini(resultados, precios_dict, resumen_time)
+                analisis =
+pdf_bytes = cargar_pdf_local() analizar_con_gemini(resultados, precios_dict, resumen_time, pdf_bytes=pdf_bytes)
                 st.success("✅ Análisis completado")
                 st.markdown(analisis)
 
