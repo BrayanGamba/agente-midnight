@@ -254,6 +254,8 @@ def main():
         **¿Cómo obtengo el ID?**  
         Abre tu Sheets y copia la parte de la URL que está entre `/d/` y `/edit`.  
         Ejemplo: `https://docs.google.com/spreadsheets/d/**1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms**/edit`
+
+        Midnight en vivo (Google Sheets): 1pwWE1pZIg_rVWy8ebC7gGD8hUDRPIbt86b9OkEIr5bQ
         """)
         return
 
