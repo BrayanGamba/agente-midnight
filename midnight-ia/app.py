@@ -9,6 +9,8 @@ import plotly.express as px
 import plotly.graph_objects as go
 from dotenv import load_dotenv
 import os
+st.write(os.getcwd())
+st.write(os.listdir("assets")) 
 
 # ── Configuración inicial ─────────────────────────────────────────────────────
 GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
