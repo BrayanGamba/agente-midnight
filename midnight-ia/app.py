@@ -12,6 +12,8 @@ import os
 # ── Configuración inicial ─────────────────────────────────────────────────────
 GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
 genai.configure(api_key=GEMINI_API_KEY)
+st.write("KEY EXISTS:", "GEMINI_API_KEY" in st.secrets)
+st.write(len(st.secrets.get("GEMINI_API_KEY", "")))
 
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
