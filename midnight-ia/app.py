@@ -224,7 +224,7 @@ Por favor:
 3. Recomienda los mejores horarios/días para vender basándote en TIME
 4. Da 2-3 recomendaciones concretas para mejorar la rentabilidad
 """
-    respuesta = if pdf_bytes:
+if pdf_bytes:
     pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
     contenido = [
         {"inline_data": {"mime_type": "application/pdf", "data": pdf_b64}},
