@@ -49,7 +49,7 @@ def conectar_sheets():
         scopes=SCOPES
     )
     
-    st.write(st.secrets["gcp_service_account"]["private_key"][:80])
+    st.write(st.secrets["gcp_service_account"]["private_key"][:120])
     st.write(repr(st.secrets["gcp_service_account"]["private_key"][:120]))
     st.write(st.secrets["gcp_service_account"]["private_key_id"])
     st.write(st.secrets["gcp_service_account"]["client_email"])
