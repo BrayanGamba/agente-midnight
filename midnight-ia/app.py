@@ -115,7 +115,7 @@ def parsear_time(df: pd.DataFrame) -> pd.DataFrame:
                         pass
     return pd.DataFrame(result)
 
-def cargar_pdf_local(ruta: str = "assets/informe_midnight.pdf") -> bytes | None:
+def cargar_pdf_local(ruta: str = "assets/MS - TERCERA ENTREGA - GRUPO 9 (1).pdf") -> bytes | None:
     if os.path.exists(ruta):
         with open(ruta, "rb") as f:
             return f.read()
@@ -224,7 +224,7 @@ Por favor:
 3. Recomienda los mejores horarios/días para vender basándote en TIME
 4. Da 2-3 recomendaciones concretas para mejorar la rentabilidad
 """
-if pdf_bytes:
+   if pdf_bytes:
     pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
     contenido = [
         {"inline_data": {"mime_type": "application/pdf", "data": pdf_b64}},
@@ -234,7 +234,7 @@ else:
     contenido = [prompt]
 
 respuesta = modelo.generate_content(contenido)
-
+return respuesta.text
 
 # ── Interfaz Streamlit ────────────────────────────────────────────────────────
 def main():
