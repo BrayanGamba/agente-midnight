@@ -224,17 +224,17 @@ Por favor:
 3. Recomienda los mejores horarios/días para vender basándote en TIME
 4. Da 2-3 recomendaciones concretas para mejorar la rentabilidad
 """
-   if pdf_bytes:
-    pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
+    if pdf_bytes:
+        pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
     contenido = [
         {"inline_data": {"mime_type": "application/pdf", "data": pdf_b64}},
         prompt + "\n\nUsa el PDF como marco teórico y valida consistencia con los resultados.",
     ]
-else:
-    contenido = [prompt]
+    else:
+        contenido = [prompt]
 
-respuesta = modelo.generate_content(contenido)
-return respuesta.text
+        respuesta = modelo.generate_content(contenido)
+        return respuesta.text
 
 # ── Interfaz Streamlit ────────────────────────────────────────────────────────
 def main():
