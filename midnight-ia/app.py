@@ -42,7 +42,6 @@ FLASK_TIPOS = [
 
 # ── Conexión a Google Sheets ──────────────────────────────────────────────────
 @st.cache_resource
-@st.cache_resource
 def conectar_sheets():
 
     creds = Credentials.from_service_account_info(
@@ -52,6 +51,8 @@ def conectar_sheets():
     
     st.write(st.secrets["gcp_service_account"]["private_key"][:80])
     st.write(repr(st.secrets["gcp_service_account"]["private_key"][:120]))
+    st.write(st.secrets["gcp_service_account"]["private_key_id"])
+    st.write(st.secrets["gcp_service_account"]["client_email"])
     return gspread.authorize(creds)
 
 def leer_hoja(client, sheet_id: str, nombre: str) -> pd.DataFrame:
