@@ -234,7 +234,7 @@ else:
     contenido = [prompt]
 
 respuesta = modelo.generate_content(contenido)
-    return respuesta.text
+
 
 # ── Interfaz Streamlit ────────────────────────────────────────────────────────
 def main():
