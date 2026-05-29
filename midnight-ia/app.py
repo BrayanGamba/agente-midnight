@@ -184,7 +184,8 @@ Cuando recibas resultados de simulación:
 
 def analizar_con_gemini(resultados_mc: dict, precios: dict, resumen_time: str) -> str:
     modelo = genai.GenerativeModel(
-        model_name="gemini-2.5-flash",
+        #model_name="gemini-2.5-flash",
+        model_name="gemini-1.5-flash",
         system_instruction=SYSTEM_PROMPT,
     )
     prompt = f"""
