@@ -1,8 +1,8 @@
-# ⚗️ Midnight IA — Dashboard de Simulación con IA
+# Midnight IA — Dashboard de Simulación con IA
 
 Dashboard interactivo para la validación y análisis del modelo de producción de flasks en World of Warcraft: Legion, desarrollado como evaluación final del curso **Modelos y Simulación** de la Universidad Nacional de Colombia.
 
-## 📋 Descripción
+## Descripción
 
 El sistema integra tres componentes principales:
 
@@ -14,12 +14,12 @@ Los datos se leen directamente desde **Google Sheets (Midnight)** en tiempo real
 
 ---
 
-## 🚀 Cómo correr el proyecto
+## Cómo correr el proyecto
 
 ### Opción A — Streamlit Cloud (sin instalar nada)
 
 Accede directamente desde cualquier navegador:  
-🔗 [agente-midnight.streamlit.app](https://agente-midnight.streamlit.app)
+[agente-midnight.streamlit.app](https://agente-midnight-fpswizgukrnmfvzxpihw4y.streamlit.app/)
 
 ### Opción B — Local
 
@@ -42,7 +42,7 @@ Accede directamente desde cualquier navegador:
 
 ---
 
-## 📁 Estructura del proyecto
+## Estructura del proyecto
 
 ```
 midnight-ia/
@@ -57,7 +57,7 @@ midnight-ia/
 
 ---
 
-## ⚙️ Configuración para Streamlit Cloud
+## Configuración para Streamlit Cloud
 
 En **Manage app → Secrets** agregar:
 
@@ -77,7 +77,7 @@ GEMINI_API_KEY = "tu_api_key_aqui"
 
 ---
 
-## 📊 Datos utilizados
+## Datos utilizados
 
 | Fuente | Descripción |
 |--------|-------------|
@@ -88,7 +88,7 @@ GEMINI_API_KEY = "tu_api_key_aqui"
 
 ---
 
-## 🧪 Parámetros del modelo
+## Parámetros del modelo
 
 | Parámetro | Valor empírico | Valor nominal (juego) |
 |-----------|---------------|----------------------|
@@ -99,11 +99,11 @@ GEMINI_API_KEY = "tu_api_key_aqui"
 
 ---
 
-## 👥 Autores
+## Autores
 
 - Manuel Federico Castro Suárez
 - Santiago Daza Yepes
-- Brayam Camilo Gamba Herrera
+- Brayan Camilo Gamba Herrera
 - Miranda Martínez Pardo
 - Gonzalo Rodríguez Bohórquez
 
