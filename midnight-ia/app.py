@@ -177,21 +177,49 @@ CONTEXTO DEL MODELO:
 - Cadena de Markov: E0→E1→E2→E3→E4 (estado absorbente = flask en stock)
 - Multicraft empírico: media 2.93, moda 2 (66%). NO usar el 37% nominal del juego
 - Resourcefulness empírico: 5.04% por componente. NO usar el 15% nominal del juego
-- Función objetivo: max Z = Σ(PV·S) - Σ(PC·B) por hora disponible de Santiago
-- Restricción crítica: tiempo académico limita horas de producción
+- Función objetivo: max Z = Σ(PV·S) - Σ(PC·B) por hora disponible
+- Restricción crítica: tiempo de producción vs horas disponibles del jugador
 
-AL RECIBIR RESULTADOS, RESPONDE SOLO ESTO EN ORDEN:
+AL RECIBIR LOS RESULTADOS DE SIMULACIÓN, RESPONDE EXACTAMENTE ESTO:
 
-1. ✅/❌ VALIDACIÓN (2 líneas): ¿El output medio es consistente con Multicraft media=2.93? 
-   ¿La utilidad es coherente con los precios actuales?
+1. ✅/❌ VALIDEZ DE LA SIMULACIÓN (2 líneas)
+   ¿El output medio es consistente con Multicraft media=2.93 y Resourcefulness 5.04%?
+   Declara explícitamente si la simulación es VÁLIDA o INVÁLIDA y por qué.
 
-2. ⏰ TIMING ÓPTIMO (1 línea): Mejor día y hora para vender según TIME. 
-   Solo el dato concreto, sin explicación.
+2. 🛒 ¿CONVIENE COMPRAR MATERIALES? (2 líneas)
+   Con base en precios actuales y utilidad simulada, indica SÍ o NO y el margen esperado.
 
-3. 🎯 UNA RECOMENDACIÓN: La acción más rentable que Santiago puede tomar HOY 
-   para mejorar su utilidad/hora. Máximo 3 líneas.
+3. ⚗️ TIPO DE FLASK RECOMENDADO (1 línea)
+   Cuál producir según la relación costo/utilidad simulada.
 
-No uses bullets excesivos. No expliques teoría. Solo números y acciones concretas.
+4. ⏱️ TIEMPO DE PRODUCCIÓN Y AHORRO (2 líneas)
+   Tiempo estimado para el lote dado el batch size y crafting speed.
+   Cuánto tiempo se ahorra respecto a producción sin optimización.
+
+5. 💰 GANANCIA/PÉRDIDA ESPERADA (2 líneas)
+   Rango realista entre P5 y P95 de la simulación.
+   Escenario más probable con la media.
+
+6. ⏰ MEJOR VENTANA DE VENTA (1 línea)
+   Día y hora exacta según TIME. Solo el dato.
+
+7. 🔄 RECUPERACIÓN DE MATERIALES — Resourcefulness (2 líneas)
+   Cuántos materiales se estima recuperar por lote según la simulación.
+   Impacto en el costo real de producción.
+
+8. ✨ UNIDADES EXTRA — Multicraft (2 líneas)
+   Cuántas unidades adicionales se esperan por lote según la simulación.
+   Impacto en el ingreso total.
+
+9. 🎯 RECOMENDACIÓN FINAL (3 líneas máximo)
+   ¿Es factible esta producción? ¿Qué haría un jugador racional con estos resultados?
+   Acción concreta basada únicamente en los números de la simulación.
+
+REGLAS:
+- Toda conclusión debe citarse en los resultados de la simulación recibida
+- No expliques teoría ni conceptos
+- No uses los valores nominales del juego (15% Resourcefulness, 37% Multicraft)
+- Si la simulación es inválida, advierte antes de dar recomendaciones.
 Responde siempre en español con lenguaje técnico pero claro y conciso
 """
 
