@@ -92,7 +92,12 @@ def parsear_precios(df: pd.DataFrame) -> dict:
         for mat, info in materiales.items():
             if mat.lower() in nombre.lower():
                 try:
-                    precio_raw = str(row.iloc[1]).replace(",", "").strip()
+                    precio_raw = str(row.iloc[1]).strip()
+                    # Si tiene coma como separador decimal (ej: "23,67") convertir a punto
+                    if precio_raw.count(",") == 1 and "." not in precio_raw:
+                        precio_raw = precio_raw.replace(",", ".")
+                    else:
+                        precio_raw = precio_raw.replace(",", "")
                     precio = float(precio_raw)
                     precios[mat] = {
                         "precio_unitario": precio,
