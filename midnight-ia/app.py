@@ -109,9 +109,8 @@ def parsear_precios(df: pd.DataFrame) -> dict:
     return precios
 
 def calcular_costo_real(precios: dict, batch_size: int) -> float:
-    """Calcula el costo real de materiales por lote desde los precios del Sheets."""
     costo_por_unidad = sum(v["costo_total"] for v in precios.values())
-    return costo_por_unidad * batch_size
+    return costo_por_unidad
 
 def parsear_time(df: pd.DataFrame) -> pd.DataFrame:
     """Extrae datos de ventas por hora/día de la hoja TIME."""
