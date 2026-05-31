@@ -79,23 +79,34 @@ def parsear_data(df: pd.DataFrame) -> pd.DataFrame:
 
 def parsear_precios(df: pd.DataFrame) -> dict:
     """Extrae precio Q1 de cada materia prima de la hoja PRICES."""
-    materiales = [
-        "Nocturnal Lotus",
-        "Mote of Wild Magic",
-        "Sunglass Vial",
-        "Sanguithorn",
-        "Argentleaf",
-    ]
+    materiales = {
+        "Nocturnal Lotus":   {"fila": 1, "qty_por_lote": 1},
+        "Mote of Wild Magic":{"fila": 2, "qty_por_lote": 2},
+        "Sunglass Vial":     {"fila": 6, "qty_por_lote": 2},
+        "Argentleaf":        {"fila": 7, "qty_por_lote": 8},
+        "Sanguithorn":       {"fila": 10,"qty_por_lote": 6},
+    }
     precios = {}
     for _, row in df.iterrows():
         nombre = str(row.iloc[0]).strip()
-        for mat in materiales:
+        for mat, info in materiales.items():
             if mat.lower() in nombre.lower():
                 try:
-                    precios[mat] = float(str(row.iloc[1]).replace(",", ""))
+                    precio_raw = str(row.iloc[1]).replace(",", "").strip()
+                    precio = float(precio_raw)
+                    precios[mat] = {
+                        "precio_unitario": precio,
+                        "qty_por_lote": info["qty_por_lote"],
+                        "costo_total": precio * info["qty_por_lote"]
+                    }
                 except Exception:
-                    precios[mat] = 0.0
+                    precios[mat] = {"precio_unitario": 0.0, "qty_por_lote": info["qty_por_lote"], "costo_total": 0.0}
     return precios
+
+def calcular_costo_real(precios: dict, batch_size: int) -> float:
+    """Calcula el costo real de materiales por lote desde los precios del Sheets."""
+    costo_por_unidad = sum(v["costo_total"] for v in precios.values())
+    return costo_por_unidad * batch_size
 
 def parsear_time(df: pd.DataFrame) -> pd.DataFrame:
     """Extrae datos de ventas por hora/día de la hoja TIME."""
@@ -292,7 +303,7 @@ def main():
         st.subheader("Parámetros de simulación")
         batch_size   = st.number_input("Tamaño del lote", min_value=100, max_value=10000, value=1000, step=100)
         precio_venta = st.number_input("Precio de venta por flask (oro)", min_value=1.0, value=800.0, step=10.0)
-        costo_mat    = st.number_input("Costo de materiales por lote (oro)", min_value=1.0, value=700.0, step=10.0)
+        usar_costo_automatico = st.toggle("Calcular costo desde Sheets", value=True)
         flask_tipo   = st.selectbox("Tipo de flask", FLASK_TIPOS)
         n_sims       = st.slider("Iteraciones Monte Carlo", 500, 5000, N_SIMULACIONES, step=500)
         correr       = st.button("▶ Correr simulación", use_container_width=True, type="primary")
@@ -390,6 +401,12 @@ def main():
     # ── Simulación Monte Carlo ────────────────────────────────────────────────
     st.subheader("🎲 Simulación Monte Carlo")
 
+    if usar_costo_automatico and precios_dict:
+        costo_mat = calcular_costo_real(precios_dict, batch_size)
+        st.sidebar.metric("Costo calculado automáticamente", f"{costo_mat:,.0f} oro")
+    else:
+        costo_mat = st.sidebar.number_input("Costo manual por lote (oro)", min_value=1.0, value=700.0, step=10.0)
+    
     if correr:
         with st.spinner(f"Corriendo {n_sims} iteraciones..."):
             resultados = simular_monte_carlo(batch_size, precio_venta, costo_mat, n_sims)
@@ -469,11 +486,20 @@ def main():
     # ── Precios actuales ──────────────────────────────────────────────────────
     st.divider()
     st.subheader("💰 Precios actuales — Hoja PRICES")
+    
     if precios_dict:
-        df_precios_viz = pd.DataFrame(
-            list(precios_dict.items()), columns=["Material", "Precio Q1 (oro)"]
-        )
+        filas = []
+        for mat, info in precios_dict.items():
+            filas.append({
+                "Material": mat,
+                "Precio unitario (oro)": info["precio_unitario"],
+                "Qty por lote": info["qty_por_lote"],
+                "Costo total (oro)": info["costo_total"]
+            })
+        df_precios_viz = pd.DataFrame(filas)
         st.dataframe(df_precios_viz, use_container_width=True, hide_index=True)
+        st.metric("💰 Costo total de materiales por unidad producida", 
+                  f"{sum(v['costo_total'] for v in precios_dict.values()):,.2f} oro")
     else:
         st.warning("No se encontraron precios en la hoja PRICES.")
 
