@@ -34,8 +34,8 @@ MULTICRAFT_DIST = {
 RESOURCEFULNESS_PROB = 0.0504   # Probabilidad real por componente (5.04%)
 NUM_MATERIALES       = 5        # Vial, loto, esencia, planta1, planta2
 N_SIMULACIONES       = 1000     # Iteraciones Monte Carlo
-CRAFTING_SPEED = 0.30,      # 30% según tooltip del juego
-TIEMPO_BASE_SEG = 2.0,      # 2 segundos por unidad sin optimización
+CRAFTING_SPEED = 0.30      # 30% según tooltip del juego
+TIEMPO_BASE_SEG = 2.0      # 2 segundos por unidad sin optimización
 
 FLASK_TIPOS = [
     "thalassian resistance",
