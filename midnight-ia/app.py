@@ -55,6 +55,7 @@ def conectar_sheets():
     #st.write(repr(st.secrets["gcp_service_account"]["private_key"][:120]))
     #st.write(st.secrets["gcp_service_account"]["private_key_id"])
     #st.write(st.secrets["gcp_service_account"]["client_email"])
+    st.write([m.name for m in genai.list_models()])
     return gspread.authorize(creds)
 
 def leer_hoja(client, sheet_id: str, nombre: str) -> pd.DataFrame:
@@ -496,7 +497,7 @@ def main():
             st.warning("⚠️ PDF no encontrado en assets/informe_midnight.pdf")
         with st.spinner("Consultando a Gemini..."):
             try:
-                analisis = analizar_con_gemini(resultados, precios_dict, resumen_time, pdf_bytes=pdf_bytes) 
+                #analisis = analizar_con_gemini(resultados, precios_dict, resumen_time, pdf_bytes=pdf_bytes) 
                 pdf_bytes = cargar_pdf_local()
                 analisis = analizar_con_gemini(resultados, precios_dict, resumen_time, pdf_bytes=pdf_bytes)
                 st.success("✅ Análisis completado")
