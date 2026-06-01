@@ -142,8 +142,8 @@ def cargar_pdf_local(ruta: str = "midnight-ia/assets/MS - TERCERA ENTREGA - GRUP
 
 # ── Simulación Monte Carlo ────────────────────────────────────────────────────
 def simular_monte_carlo(
-    CRAFTING_SPEED = 0.30      # 30% según tooltip del juego
-    TIEMPO_BASE_SEG = 2.0      # 2 segundos por unidad sin optimización
+    CRAFTING_SPEED = 0.30,      # 30% según tooltip del juego
+    TIEMPO_BASE_SEG = 2.0,      # 2 segundos por unidad sin optimización
     batch_size: int,
     precio_venta: float,
     costo_mat: float,
