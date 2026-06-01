@@ -227,7 +227,7 @@ AL RECIBIR LOS RESULTADOS DE SIMULACIÓN, RESPONDE EXACTAMENTE ESTO:
    Cuánto tiempo se ahorra respecto a producción sin optimización.
 
 4. 💰 GANANCIA/PÉRDIDA ESPERADA (2 líneas)
-   Indica explícitamente se espera una GANANCIA o PÉRDIDA seguido de la cantidad que se espera ganar o perder por unidad y por todo el lote.
+   Indica explícitamente se espera una GANANCIA o PÉRDIDA de x cantidad de oro por unidad y de x cantidad por todo el lote.
    Escenario más probable: GANANCIA/PÉRDIDA de X oro según la media. Sé explícito.
 
 5. ⏰ MEJOR VENTANA DE VENTA (1 línea)
