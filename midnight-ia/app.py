@@ -113,22 +113,39 @@ def calcular_costo_real(precios: dict, batch_size: int) -> float:
     return costo_por_unidad
 
 def parsear_time(df: pd.DataFrame) -> pd.DataFrame:
-    """Extrae datos de ventas por hora/día de la hoja TIME."""
-    dias   = ["Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"]
-    horas  = list(range(1, 13))
+    """Lee correctamente el mapa de calor TIME."""
+    dias = ["Friday", "Saturday", "Sunday", "Monday", 
+            "Tuesday", "Wednesday", "Thursday"]
     result = []
+    
     for _, row in df.iterrows():
         vals = row.values.tolist()
+        # El día está en columna 4 (índice 4)
         if len(vals) > 4 and str(vals[4]).strip() in dias:
             dia = str(vals[4]).strip()
-            for i, hora in enumerate(horas):
+            # Las horas van de columna 6 a 17 (índices 6-17)
+            # Los encabezados de hora están en fila 1: 1,2,3...12
+            # Pero representan rangos horarios del servidor
+            # La hora real de inicio está en columna 1 (vals[1])
+            hora_inicio = None
+            if hasattr(vals[1], 'hour'):
+                hora_inicio = vals[1].hour
+            
+            for i in range(12):  # 12 columnas de horas
                 idx = 6 + i
-                if idx < len(vals):
+                hora_real = (hora_inicio + i) % 24 if hora_inicio is not None else i
+                if idx < len(vals) and vals[idx] is not None:
                     try:
                         v = float(str(vals[idx]).replace(",", "").strip())
-                        result.append({"dia": dia, "hora": hora, "ventas": v})
+                        if v > 0:
+                            result.append({
+                                "dia": dia, 
+                                "hora": hora_real, 
+                                "ventas": v
+                            })
                     except Exception:
                         pass
+    
     return pd.DataFrame(result)
 
 def cargar_pdf_local(ruta: str = "midnight-ia/assets/MS - TERCERA ENTREGA - GRUPO 9 (1).pdf") -> bytes | None:
@@ -393,8 +410,14 @@ def main():
         if not pivot.empty:
             mejor_dia  = pivot.sum(axis=1).idxmax()
             mejor_hora = int(pivot.mean(axis=0).idxmax())
-            resumen_time = f"Mejor día: {mejor_dia}. Mejor hora promedio: {mejor_hora}:00. " \
-                           f"El día con mayor volumen acumulado es {mejor_dia}."
+            top_3_horas = pivot.mean(axis=0).nlargest(3).index.tolist()
+            resumen_time = (
+                f"Mejor día por volumen acumulado: {mejor_dia}. "
+                f"Mejor hora del día: {mejor_hora}:00 (hora del servidor). "
+                f"Top 3 horas con mayor volumen: {top_3_horas[0]}:00, "
+                f"{top_3_horas[1]}:00, {top_3_horas[2]}:00. "
+                f"Nota: las horas son del servidor (zona horaria US)."
+            )
         else:
             resumen_time = "Datos de TIME no disponibles."
     else:
