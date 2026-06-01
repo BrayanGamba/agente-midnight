@@ -34,6 +34,8 @@ MULTICRAFT_DIST = {
 RESOURCEFULNESS_PROB = 0.0504   # Probabilidad real por componente (5.04%)
 NUM_MATERIALES       = 5        # Vial, loto, esencia, planta1, planta2
 N_SIMULACIONES       = 1000     # Iteraciones Monte Carlo
+CRAFTING_SPEED = 0.30,      # 30% según tooltip del juego
+TIEMPO_BASE_SEG = 2.0,      # 2 segundos por unidad sin optimización
 
 FLASK_TIPOS = [
     "thalassian resistance",
@@ -142,8 +144,6 @@ def cargar_pdf_local(ruta: str = "midnight-ia/assets/MS - TERCERA ENTREGA - GRUP
 
 # ── Simulación Monte Carlo ────────────────────────────────────────────────────
 def simular_monte_carlo(
-    CRAFTING_SPEED = 0.30,      # 30% según tooltip del juego
-    TIEMPO_BASE_SEG = 2.0,      # 2 segundos por unidad sin optimización
     batch_size: int,
     precio_venta: float,
     costo_mat: float,
