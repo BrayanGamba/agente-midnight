@@ -188,18 +188,26 @@ def simular_monte_carlo(
     ahorro_pct                   = (ahorro_h / tiempo_total_base_h) * 100
 
     arr = np.array(utilidades)
+
+    # Tiempo de fabricación
+    tiempo_por_unidad_optimizado = TIEMPO_BASE_SEG / (1 + CRAFTING_SPEED)
+    tiempo_total_optimizado_h    = (batch_size * tiempo_por_unidad_optimizado) / 3600
+    tiempo_total_base_h          = (batch_size * TIEMPO_BASE_SEG) / 3600
+    ahorro_h                     = tiempo_total_base_h - tiempo_total_optimizado_h
+    ahorro_pct                   = (ahorro_h / tiempo_total_base_h) * 100
+
     return {
-        "media_utilidad":           float(np.mean(arr)),
-        "std_utilidad":             float(np.std(arr)),
-        "p5":                       float(np.percentile(arr, 5)),
-        "p95":                      float(np.percentile(arr, 95)),
-        "media_output":             float(np.mean(outputs)),
-        "utilidad_por_hora":        float(np.mean(arr) / max(tiempo_total_optimizado_h, 0.001)),
-        "serie":                    arr.tolist(),
-        "tiempo_optimizado_h":      round(tiempo_total_optimizado_h, 2),
-        "tiempo_base_h":            round(tiempo_total_base_h, 2),
-        "ahorro_h":                 round(ahorro_h, 2),
-        "ahorro_pct":               round(ahorro_pct, 1),
+        "media_utilidad":       float(np.mean(arr)),
+        "std_utilidad":         float(np.std(arr)),
+        "p5":                   float(np.percentile(arr, 5)),
+        "p95":                  float(np.percentile(arr, 95)),
+        "media_output":         float(np.mean(outputs)),
+        "utilidad_por_hora":    float(np.mean(arr) / max(tiempo_total_optimizado_h, 0.001)),
+        "serie":                arr.tolist(),
+        "tiempo_optimizado_h":  round(tiempo_total_optimizado_h, 2),
+        "tiempo_base_h":        round(tiempo_total_base_h, 2),
+        "ahorro_h":             round(ahorro_h, 2),
+        "ahorro_pct":           round(ahorro_pct, 1),
     }
 
 # ── Análisis con Gemini ───────────────────────────────────────────────────────
