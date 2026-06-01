@@ -198,6 +198,8 @@ def simular_monte_carlo(
         "tiempo_base_h":       round(tiempo_total_base_h, 2),
         "ahorro_h":            round(ahorro_h, 2),
         "ahorro_pct":          round(ahorro_pct, 1),
+        "precio_venta":        precio_venta,
+        "costo_mat":           costo_mat,
     }
 
 # ── Análisis con Gemini ───────────────────────────────────────────────────────
@@ -207,7 +209,7 @@ Eres el validador cuantitativo del modelo Midnight (WoW: Legion).
 CONTEXTO DEL MODELO:
 - Cadena de Markov: E0→E1→E2→E3→E4 (estado absorbente = flask en stock)
 - Multicraft empírico: media 2.93, moda 2 (66%). NO usar el 37% nominal del juego. Un output medio entre 2.80 y 3.10 es estadísticamente válido para n=1000 iteraciones. Un output medio entre 2.70 y 3.20 es estadísticamente válido para n=1000 iteraciones. Solo declarar INVÁLIDA si el output medio está fuera del rango [2.70, 3.20].
-- Resourcefulness empírico: 5.04% por componente. NO usar el 15% nominal del juego
+- Resourcefulness empírico: 5.04% por componente, 5 componentes por lote. Materiales recuperados = batch_size × 5 × 0.0504. NO redondear a "5.04% genérico".
 - Función objetivo: max Z = Σ(PV·S) - Σ(PC·B) por hora disponible
 - Restricción crítica: tiempo de producción vs horas disponibles del jugador
 
@@ -254,7 +256,7 @@ REGLAS:
 Responde siempre en español con lenguaje técnico pero claro y conciso
 """
 
-def analizar_con_gemini(resultados_mc: dict, precios: dict, resumen_time: str, pdf_bytes=None) -> str:
+def analizar_con_gemini(resultados_mc: dict, precios: dict, resumen_time: str, batch_size: int, pdf_bytes=None) -> str:
     # 1. Recuperamos la clave directamente de los secrets de Streamlit
     api_key_gemini = st.secrets["GEMINI_API_KEY"]    
     # 2. Forzamos la configuración justo antes de llamar al modelo
@@ -270,15 +272,21 @@ Acabo de correr una simulación Monte Carlo con {N_SIMULACIONES} iteraciones.
 Estos son los resultados:
 
 RESULTADOS MONTE CARLO:
+- Tamaño del lote (batch size): {batch_size} fabricaciones base
+- Output promedio por lote: {resultados_mc['media_output']:,.1f} unidades totales
+- Ratio output/batch (Multicraft efectivo): {resultados_mc['media_output']/batch_size:.3f}
+- Unidades extra por Multicraft: {resultados_mc['media_output'] - batch_size:,.1f} unidades
 - Media de utilidad por lote: {resultados_mc['media_utilidad']:,.1f} oro
 - Desviación estándar: {resultados_mc['std_utilidad']:,.1f} oro
 - Percentil 5%: {resultados_mc['p5']:,.1f} oro
 - Percentil 95%: {resultados_mc['p95']:,.1f} oro
-- Output promedio por lote: {resultados_mc['media_output']:,.1f} unidades
 - Utilidad estimada por hora: {resultados_mc['utilidad_por_hora']:,.1f} oro/hora
 - Tiempo de fabricación con Crafting Speed 30%: {resultados_mc['tiempo_optimizado_h']} horas
 - Tiempo sin optimización (base): {resultados_mc['tiempo_base_h']} horas
-- Ahorro de tiempo: {resultados_mc['ahorro_h']} horas ({resultados_mc['ahorro_pct']}%)
+- Ahorro de tiempo absoluto: {resultados_mc['ahorro_h']} horas
+- Ahorro de tiempo porcentual: {resultados_mc['ahorro_pct']}%
+- Materiales recuperados estimados por lote: {batch_size * NUM_MATERIALES * RESOURCEFULNESS_PROB:.1f} componentes
+- Ahorro en oro por Resourcefulness: {resultados_mc['media_utilidad'] - (resultados_mc['media_output'] * resultados_mc.get('precio_venta', 0) - batch_size * resultados_mc.get('costo_mat', 0)):,.1f} oro
 
 PRECIOS ACTUALES (leídos del Google Sheets en tiempo real):
 {precios}
@@ -287,7 +295,7 @@ RESUMEN MAPA DE CALOR TIME:
 {resumen_time}
 
 Por favor:
-1. Valida si la media de output es consistente con Multicraft media=2.93
+1. No inventes valores ni hagas suposiciones.
 2. Evalúa si la utilidad es razonable dado el nivel de precios actual
 3. Recomienda los mejores horarios/días para vender basándote en TIME
 4. Da 2-3 recomendaciones concretas para mejorar la rentabilidad
@@ -507,7 +515,7 @@ def main():
             try:
                 #analisis = analizar_con_gemini(resultados, precios_dict, resumen_time, pdf_bytes=pdf_bytes) 
                 pdf_bytes = cargar_pdf_local()
-                analisis = analizar_con_gemini(resultados, precios_dict, resumen_time, pdf_bytes=pdf_bytes)
+                analisis = analizar_con_gemini(resultados, precios_dict, resumen_time, batch_size=batch_size, pdf_bytes=pdf_bytes)
                 st.success("✅ Análisis completado")
                 st.markdown(analisis)
 
