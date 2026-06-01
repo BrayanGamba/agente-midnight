@@ -179,15 +179,6 @@ def simular_monte_carlo(
         outputs.append(total_out)
 
     arr = np.array(utilidades)
-    # Tiempo de fabricación
-    tiempo_por_unidad_optimizado = TIEMPO_BASE_SEG / (1 + CRAFTING_SPEED)
-    tiempo_por_unidad_base       = TIEMPO_BASE_SEG
-    tiempo_total_optimizado_h    = (batch_size * tiempo_por_unidad_optimizado) / 3600
-    tiempo_total_base_h          = (batch_size * tiempo_total_base_seg) / 3600
-    ahorro_h                     = tiempo_total_base_h - tiempo_total_optimizado_h
-    ahorro_pct                   = (ahorro_h / tiempo_total_base_h) * 100
-
-    arr = np.array(utilidades)
 
     # Tiempo de fabricación
     tiempo_total_optimizado_h = (batch_size * (TIEMPO_BASE_SEG / (1 + CRAFTING_SPEED))) / 3600
