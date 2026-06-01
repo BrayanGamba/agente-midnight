@@ -222,31 +222,29 @@ AL RECIBIR LOS RESULTADOS DE SIMULACIÓN, RESPONDE EXACTAMENTE ESTO:
 2. 🛒 ¿CONVIENE COMPRAR MATERIALES? (2 líneas)
    Con base en precios actuales y utilidad simulada, indica SÍ o NO y el margen esperado.
 
-3. ⚗️ TIPO DE FLASK RECOMENDADO (1 línea)
-   Cuál producir según la relación costo/utilidad simulada.
-
-4. ⏱️ TIEMPO DE PRODUCCIÓN Y AHORRO (2 líneas)
+3. ⏱️ TIEMPO DE PRODUCCIÓN Y AHORRO (2 líneas)
    Tiempo estimado para el lote dado el batch size y crafting speed.
    Cuánto tiempo se ahorra respecto a producción sin optimización.
 
-5. 💰 GANANCIA/PÉRDIDA ESPERADA (2 líneas)
-   Rango realista entre P5 y P95 de la simulación.
-   Escenario más probable con la media.
+4. 💰 GANANCIA/PÉRDIDA ESPERADA (2 líneas)
+   Indica explícitamente GANANCIA o PÉRDIDA seguido del rango P5 a P95 en oro.
+   Escenario más probable: GANANCIA/PÉRDIDA de X oro según la media. Sé explícito.
 
-6. ⏰ MEJOR VENTANA DE VENTA (1 línea)
+5. ⏰ MEJOR VENTANA DE VENTA (1 línea)
    Día y hora exacta según TIME. Solo el dato.
 
-7. 🔄 RECUPERACIÓN DE MATERIALES — Resourcefulness (2 líneas)
+6. 🔄 RECUPERACIÓN DE MATERIALES — Resourcefulness (2 líneas)
    Cuántos materiales se estima recuperar por lote según la simulación.
    Impacto en el costo real de producción.
 
-8. ✨ UNIDADES EXTRA — Multicraft (2 líneas)
+7. ✨ UNIDADES EXTRA — Multicraft (2 líneas)
    Cuántas unidades adicionales se esperan por lote según la simulación.
    Impacto en el ingreso total.
 
-9. 🎯 RECOMENDACIÓN FINAL (3 líneas máximo)
+8. 🎯 RECOMENDACIÓN FINAL (máximo 3 líneas seguidas, sin sub-numeración)
    ¿Es factible esta producción? ¿Qué haría un jugador racional con estos resultados?
    Acción concreta basada únicamente en los números de la simulación.
+   NO uses listas, bullets ni numeración dentro de este punto.
 
 REGLAS:
 - Toda conclusión debe citarse en los resultados de la simulación recibida
