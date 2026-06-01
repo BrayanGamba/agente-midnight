@@ -227,7 +227,7 @@ AL RECIBIR LOS RESULTADOS DE SIMULACIÓN, RESPONDE EXACTAMENTE ESTO:
    Cuánto tiempo se ahorra respecto a producción sin optimización.
 
 4. 💰 GANANCIA/PÉRDIDA ESPERADA (2 líneas)
-   Indica explícitamente GANANCIA o PÉRDIDA seguido del rango P5 a P95 en oro.
+   Indica explícitamente GANANCIA o PÉRDIDA seguido de la cantidad que se espera ganar o perder.
    Escenario más probable: GANANCIA/PÉRDIDA de X oro según la media. Sé explícito.
 
 5. ⏰ MEJOR VENTANA DE VENTA (1 línea)
