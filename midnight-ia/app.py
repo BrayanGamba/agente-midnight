@@ -114,39 +114,24 @@ def calcular_costo_real(precios: dict, batch_size: int) -> float:
     return costo_por_unidad
 
 def parsear_time(df: pd.DataFrame) -> pd.DataFrame:
-    """Lee correctamente el mapa de calor TIME."""
-    dias = ["Friday", "Saturday", "Sunday", "Monday", 
-            "Tuesday", "Wednesday", "Thursday"]
+    dias = ["Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"]
     result = []
-    
     for _, row in df.iterrows():
         vals = row.values.tolist()
-        # El día está en columna 4 (índice 4)
+        # Día está en columna E (índice 4)
         if len(vals) > 4 and str(vals[4]).strip() in dias:
             dia = str(vals[4]).strip()
-            # Las horas van de columna 6 a 17 (índices 6-17)
-            # Los encabezados de hora están en fila 1: 1,2,3...12
-            # Pero representan rangos horarios del servidor
-            # La hora real de inicio está en columna 1 (vals[1])
-            hora_inicio = None
-            if hasattr(vals[1], 'hour'):
-                hora_inicio = vals[1].hour
-            
-            for i in range(12):  # 12 columnas de horas
-                idx = 6 + i
-                hora_real = (hora_inicio + i) % 24 if hora_inicio is not None else i
-                if idx < len(vals) and vals[idx] is not None:
-                    try:
-                        v = float(str(vals[idx]).replace(",", "").strip())
-                        if v > 0:
-                            result.append({
-                                "dia": dia, 
-                                "hora": hora_real, 
-                                "ventas": v
-                            })
-                    except Exception:
-                        pass
-    
+            # Hora real está en columna D (índice 3)
+            try:
+                hora_real = int(float(str(vals[3]).strip()))
+            except Exception:
+                continue
+            # Valor de ventas está en columna C (índice 2)
+            try:
+                v = float(str(vals[2]).replace(",", "").strip())
+                result.append({"dia": dia, "hora": hora_real, "ventas": v})
+            except Exception:
+                pass
     return pd.DataFrame(result)
 
 def cargar_pdf_local(ruta: str = "midnight-ia/assets/MS - TERCERA ENTREGA - GRUPO 9 (1).pdf") -> bytes | None:
@@ -157,6 +142,8 @@ def cargar_pdf_local(ruta: str = "midnight-ia/assets/MS - TERCERA ENTREGA - GRUP
 
 # ── Simulación Monte Carlo ────────────────────────────────────────────────────
 def simular_monte_carlo(
+    CRAFTING_SPEED = 0.30      # 30% según tooltip del juego
+    TIEMPO_BASE_SEG = 2.0      # 2 segundos por unidad sin optimización
     batch_size: int,
     precio_venta: float,
     costo_mat: float,
@@ -192,14 +179,27 @@ def simular_monte_carlo(
         outputs.append(total_out)
 
     arr = np.array(utilidades)
+    # Tiempo de fabricación
+    tiempo_por_unidad_optimizado = TIEMPO_BASE_SEG / (1 + CRAFTING_SPEED)
+    tiempo_por_unidad_base       = TIEMPO_BASE_SEG
+    tiempo_total_optimizado_h    = (batch_size * tiempo_por_unidad_optimizado) / 3600
+    tiempo_total_base_h          = (batch_size * tiempo_total_base_seg) / 3600
+    ahorro_h                     = tiempo_total_base_h - tiempo_total_optimizado_h
+    ahorro_pct                   = (ahorro_h / tiempo_total_base_h) * 100
+
+    arr = np.array(utilidades)
     return {
-        "media_utilidad":   float(np.mean(arr)),
-        "std_utilidad":     float(np.std(arr)),
-        "p5":               float(np.percentile(arr, 5)),
-        "p95":              float(np.percentile(arr, 95)),
-        "media_output":     float(np.mean(outputs)),
-        "utilidad_por_hora":float(np.mean(arr) / max(batch_size / 30, 1)),
-        "serie":            arr.tolist(),
+        "media_utilidad":           float(np.mean(arr)),
+        "std_utilidad":             float(np.std(arr)),
+        "p5":                       float(np.percentile(arr, 5)),
+        "p95":                      float(np.percentile(arr, 95)),
+        "media_output":             float(np.mean(outputs)),
+        "utilidad_por_hora":        float(np.mean(arr) / max(tiempo_total_optimizado_h, 0.001)),
+        "serie":                    arr.tolist(),
+        "tiempo_optimizado_h":      round(tiempo_total_optimizado_h, 2),
+        "tiempo_base_h":            round(tiempo_total_base_h, 2),
+        "ahorro_h":                 round(ahorro_h, 2),
+        "ahorro_pct":               round(ahorro_pct, 1),
     }
 
 # ── Análisis con Gemini ───────────────────────────────────────────────────────
@@ -278,6 +278,9 @@ RESULTADOS MONTE CARLO:
 - Percentil 95%: {resultados_mc['p95']:,.1f} oro
 - Output promedio por lote: {resultados_mc['media_output']:,.1f} unidades
 - Utilidad estimada por hora: {resultados_mc['utilidad_por_hora']:,.1f} oro/hora
+- Tiempo de fabricación con Crafting Speed 30%: {resultados_mc['tiempo_optimizado_h']} horas
+- Tiempo sin optimización (base): {resultados_mc['tiempo_base_h']} horas
+- Ahorro de tiempo: {resultados_mc['ahorro_h']} horas ({resultados_mc['ahorro_pct']}%)
 
 PRECIOS ACTUALES (leídos del Google Sheets en tiempo real):
 {precios}
@@ -409,15 +412,16 @@ def main():
 
         # Resumen textual para Gemini
         if not pivot.empty:
-            mejor_dia  = pivot.sum(axis=1).idxmax()
-            mejor_hora = int(pivot.mean(axis=0).idxmax())
-            top_3_horas = pivot.mean(axis=0).nlargest(3).index.tolist()
+            mejor_dia        = pivot.sum(axis=1).idxmax()
+            mejor_hora       = int(pivot.mean(axis=0).idxmax())
+            segundo_mejor    = pivot.sum(axis=1).nlargest(2).index[1]
+            horas_top        = pivot.mean(axis=0).nlargest(3).index.tolist()
             resumen_time = (
-                f"Mejor día por volumen acumulado: {mejor_dia}. "
-                f"Mejor hora del día: {mejor_hora}:00 (hora del servidor). "
-                f"Top 3 horas con mayor volumen: {top_3_horas[0]}:00, "
-                f"{top_3_horas[1]}:00, {top_3_horas[2]}:00. "
-                f"Nota: las horas son del servidor (zona horaria US)."
+                f"Mejor día: {mejor_dia} (volumen acumulado más alto). "
+                f"Segundo mejor día: {segundo_mejor}. "
+                f"Top 3 horas con mayor volumen promedio: {horas_top[0]}:00, "
+                f"{horas_top[1]}:00 y {horas_top[2]}:00 (hora del servidor). "
+                f"Patrón general: mayor actividad entre las {min(horas_top)}:00 y las {max(horas_top)}:00."
             )
         else:
             resumen_time = "Datos de TIME no disponibles."
@@ -442,9 +446,15 @@ def main():
 
         col1, col2, col3, col4 = st.columns(4)
         col1.metric("Utilidad media por lote", f"{resultados['media_utilidad']:,.1f} oro")
-        col2.metric("Desv. estándar", f"{resultados['std_utilidad']:,.1f} oro")
-        col3.metric("Output medio", f"{resultados['media_output']:,.1f} uds")
-        col4.metric("Utilidad / hora est.", f"{resultados['utilidad_por_hora']:,.1f} oro/h")
+        col2.metric("Output medio", f"{resultados['media_output']:,.1f} uds")
+        col3.metric("Utilidad / hora", f"{resultados['utilidad_por_hora']:,.1f} oro/h")
+        col4.metric("Tiempo optimizado", f"{resultados['tiempo_optimizado_h']} h")
+        
+        col5, col6 = st.columns(2)
+        col5.metric("Tiempo sin optimizar", f"{resultados['tiempo_base_h']} h",
+                    delta=f"-{resultados['ahorro_h']} h ahorradas",
+                    delta_color="normal")
+        col6.metric("Ahorro por Crafting Speed", f"{resultados['ahorro_pct']}%")
 
         # Convergencia de la media móvil
         serie    = np.array(resultados["serie"])
