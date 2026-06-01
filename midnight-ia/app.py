@@ -231,7 +231,7 @@ AL RECIBIR LOS RESULTADOS DE SIMULACIÓN, RESPONDE EXACTAMENTE ESTO:
    Escenario más probable: GANANCIA/PÉRDIDA de X oro según la media. Sé explícito.
 
 5. ⏰ MEJOR VENTANA DE VENTA (1 línea)
-   Día y hora exacta según TIME. Solo el dato.
+   El Día que mejor conviene vender es a las hora (am/pm) exacta según TIME.
 
 6. 🔄 RECUPERACIÓN DE MATERIALES — Resourcefulness (2 líneas)
    Cuántos materiales se estima recuperar por lote según la simulación.
