@@ -57,7 +57,7 @@ def conectar_sheets():
     #st.write(repr(st.secrets["gcp_service_account"]["private_key"][:120]))
     #st.write(st.secrets["gcp_service_account"]["private_key_id"])
     #st.write(st.secrets["gcp_service_account"]["client_email"])
-    st.write([m.name for m in genai.list_models()])
+    #st.write([m.name for m in genai.list_models()])
     return gspread.authorize(creds)
 
 def leer_hoja(client, sheet_id: str, nombre: str) -> pd.DataFrame:
