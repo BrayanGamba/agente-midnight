@@ -190,7 +190,7 @@ Eres el validador cuantitativo del modelo Midnight (WoW: Legion).
 
 CONTEXTO DEL MODELO:
 - Cadena de Markov: E0→E1→E2→E3→E4 (estado absorbente = flask en stock)
-- Multicraft empírico: media 2.93, moda 2 (66%). NO usar el 37% nominal del juego
+- Multicraft empírico: media 2.93, moda 2 (66%). NO usar el 37% nominal del juego. Un output medio entre 2.80 y 3.10 es estadísticamente válido para n=1000 iteraciones. Solo declarar INVÁLIDA si el output medio está fuera de ese rango.
 - Resourcefulness empírico: 5.04% por componente. NO usar el 15% nominal del juego
 - Función objetivo: max Z = Σ(PV·S) - Σ(PC·B) por hora disponible
 - Restricción crítica: tiempo de producción vs horas disponibles del jugador
