@@ -260,9 +260,9 @@ def analizar_con_gemini(resultados_mc: dict, precios: dict, resumen_time: str, b
     # 2. Forzamos la configuración justo antes de llamar al modelo
     genai.configure(api_key=api_key_gemini)
     modelo = genai.GenerativeModel(
-        #model_name="gemini-2.5-flash",
+        model_name="gemini-2.5-flash",
         #model_name="gemini-2.5-flash-lite",
-        model_name="gemini-3.1-flash-lite",
+        #model_name="gemini-3.1-flash-lite",
         system_instruction=SYSTEM_PROMPT,
     )
     prompt = f"""
